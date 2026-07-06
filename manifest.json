@@ -1,0 +1,22 @@
+{
+  "name": "Bitácoras Departamento Marino",
+  "short_name": "Bitácoras",
+  "description": "Registro de bitácoras de trabajo — Departamento Marino Lutz Hnos.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b2a4a",
+  "theme_color": "#0b2a4a",
+  "icons": [
+    {
+      "src": "icono-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icono-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

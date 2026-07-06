@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b2a4a">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icono-192.png">
+<title>Bitácoras — Mecánico</title>
+<style>
+  :root{--navy:#0b2a4a;--wake:#1f8fdd;--ok:#1c6b48;--warn:#b02d13;--line:#d5dee7;}
+  *{box-sizing:border-box}
+  body{font-family:system-ui,-apple-system,sans-serif;margin:0;background:#f2f5f8;color:#1a2536}
+  .estado{padding:8px;text-align:center;font-size:13px;font-weight:600}
+  .off{background:#fdeae6;color:var(--warn)}
+  .on{background:#eaf7f0;color:var(--ok)}
+  .wrap{padding:16px;max-width:560px;margin:0 auto}
+  h3{margin:6px 0}
+  .cont{color:#5a6b7d;font-size:13px;margin:0 0 16px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+  .card h4{margin:0 0 12px;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--wake)}
+  label{display:block;font-size:12px;font-weight:600;color:#3a4a5c;margin:10px 0 4px}
+  label .req{color:var(--warn)}
+  input,textarea,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;font-size:14px;background:#fbfcfe}
+  textarea{min-height:70px;resize:vertical}
+  .row{display:flex;gap:10px}
+  .row>div{flex:1}
+  button{padding:12px;border:0;border-radius:10px;font-weight:600;cursor:pointer;font-size:14px}
+  .primario{background:var(--navy);color:#fff;width:100%}
+  .sync{background:var(--wake);color:#fff;width:100%}
+  .mini{background:#eef3f8;color:var(--navy);padding:8px 12px}
+  table.motor{width:100%;border-collapse:collapse;margin-top:6px}
+  table.motor th,table.motor td{border:1px solid var(--line);padding:5px;text-align:center;font-size:12px}
+  table.motor th{background:#eef3f8;color:var(--navy)}
+  table.motor td:first-child,table.motor th:first-child{text-align:left;font-weight:600;background:#eef3f8;color:var(--navy);white-space:nowrap}
+  table.motor input{padding:6px;font-size:12px;border-radius:5px}
+  canvas{border:1px solid var(--line);border-radius:8px;touch-action:none;background:#fff}
+  #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(120px);background:var(--navy);color:#fff;padding:14px 22px;border-radius:12px;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(11,42,74,.3);z-index:1000;transition:transform .3s,opacity .3s;opacity:0;max-width:90%;text-align:center}
+  #toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+  #toast.ok{background:var(--ok)}#toast.info{background:var(--navy)}#toast.warn{background:var(--warn)}
+</style>
+</head>
+<body>
+  <div id="estadoRed" class="estado"></div>
+  <div class="wrap">
+    <h3>Nueva bitácora</h3>
+    <p class="cont">Guardadas: <b id="nGuardadas">0</b> · Pendientes de sincronizar: <b id="nPend">0</b></p>
+
+    <div class="card">
+      <h4>Datos del cliente</h4>
+      <label>Nombre <span class="req">*</span></label>
+      <input id="nombre">
+      <div class="row">
+        <div><label>Primer apellido <span class="req">*</span></label><input id="apellido1"></div>
+        <div><label>Segundo apellido <span class="req">*</span></label><input id="apellido2"></div>
+      </div>
+      <label>Cédula del cliente <span class="req">*</span></label>
+      <input id="cedula" placeholder="0-0000-0000">
+      <div class="row">
+        <div><label>Teléfono <span class="req">*</span></label><input id="telefono" placeholder="0000-0000"></div>
+        <div><label>Correo electrónico <span class="req">*</span></label><input id="correo" placeholder="cliente@correo.com"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>Datos de la embarcación</h4>
+      <label>Nombre de la embarcación</label>
+      <input id="embarcacion" placeholder="Opcional">
+      <label>Ubicación <span class="req">*</span></label>
+      <input id="ubicacion">
+    </div>
+
+    <div class="card">
+      <h4>Motor fuera de borda</h4>
+      <p class="cont" style="margin:0 0 8px">Complete al menos una posición con modelo y serie.</p>
+      <table class="motor">
+        <tr><th>Posición</th><th>Modelo</th><th>Serie</th><th>Horas uso</th><th>Horas mant.</th></tr>
+        <tr>
+          <td>Estribor</td>
+          <td><input id="e_modelo"></td><td><input id="e_serie"></td>
+          <td><input id="e_horasuso"></td><td><input id="e_horasmant"></td>
+        </tr>
+        <tr>
+          <td>Central 1</td>
+          <td><input id="c1_modelo"></td><td><input id="c1_serie"></td>
+          <td><input id="c1_horasuso"></td><td><input id="c1_horasmant"></td>
+        </tr>
+        <tr>
+          <td>Central 2</td>
+          <td><input id="c2_modelo"></td><td><input id="c2_serie"></td>
+          <td><input id="c2_horasuso"></td><td><input id="c2_horasmant"></td>
+        </tr>
+        <tr>
+          <td>Babor</td>
+          <td><input id="b_modelo"></td><td><input id="b_serie"></td>
+          <td><input id="b_horasuso"></td><td><input id="b_horasmant"></td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="card">
+      <h4>Detalle del trabajo</h4>
+      <label>Trabajo realizado <span class="req">*</span></label>
+      <textarea id="trabajo_realizado"></textarea>
+      <label>Trabajo pendiente <span class="req">*</span></label>
+      <textarea id="trabajo_pendiente"></textarea>
+      <label>Recomendaciones <span class="req">*</span></label>
+      <textarea id="recomendaciones"></textarea>
+    </div>
+
+    <div class="card">
+      <h4>Cierre</h4>
+      <label>Nombre del técnico <span class="req">*</span></label>
+      <input id="tecnico">
+      <label>Firma del cliente <span class="req">*</span></label>
+      <canvas id="firma" width="320" height="130"></canvas><br>
+      <button class="mini" onclick="limpiarFirma()">Limpiar firma</button>
+    </div>
+
+    <button class="primario" onclick="guardarLocal()">Guardar sin conexión</button>
+    <br><br>
+    <button class="sync" onclick="sincronizar()">⇅ Sincronizar bitácoras</button>
+  </div>
+
+  <div id="toast"></div>
+
+<script>
+let db;
+const req = indexedDB.open('BitacorasDB', 1);
+req.onupgradeneeded = e => { db = e.target.result; db.createObjectStore('bitacoras', { keyPath: 'id' }); };
+req.onsuccess = e => { db = e.target.result; refrescar(); };
+
+function pintarRed() {
+  const el = document.getElementById('estadoRed');
+  if (navigator.onLine) { el.textContent = '● Con conexión'; el.className = 'estado on'; }
+  else { el.textContent = '● Sin conexión — se guarda en la tableta'; el.className = 'estado off'; }
+}
+window.addEventListener('online', () => { pintarRed(); sincronizar(); });
+window.addEventListener('offline', pintarRed);
+pintarRed();
+
+// ---- Firma ----
+const canvas = document.getElementById('firma');
+const ctx = canvas.getContext('2d');
+let dibujando = false, firmado = false;
+canvas.addEventListener('pointerdown', e => { dibujando = true; firmado = true; ctx.beginPath(); ctx.moveTo(e.offsetX, e.offsetY); });
+canvas.addEventListener('pointermove', e => { if (dibujando) { ctx.lineTo(e.offsetX, e.offsetY); ctx.stroke(); } });
+canvas.addEventListener('pointerup', () => dibujando = false);
+function limpiarFirma() { ctx.clearRect(0, 0, canvas.width, canvas.height); firmado = false; }
+
+// ---- Toast ----
+let toastTimer;
+function mostrarToast(msg, tipo = 'info') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'show ' + tipo;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = tipo; }, 3500);
+}
+
+function val(id){ return document.getElementById(id).value.trim(); }
+
+// ---- Limpiar ----
+function limpiarForm() {
+  ['nombre','apellido1','apellido2','cedula','telefono','correo','embarcacion','ubicacion',
+   'e_modelo','e_serie','e_horasuso','e_horasmant','c1_modelo','c1_serie','c1_horasuso','c1_horasmant',
+   'c2_modelo','c2_serie','c2_horasuso','c2_horasmant','b_modelo','b_serie','b_horasuso','b_horasmant',
+   'trabajo_realizado','trabajo_pendiente','recomendaciones','tecnico']
+   .forEach(id => document.getElementById(id).value = '');
+  limpiarFirma();
+}
+
+function refrescar() {
+  const tx = db.transaction('bitacoras', 'readonly');
+  tx.objectStore('bitacoras').getAll().onsuccess = e => {
+    const todas = e.target.result;
+    document.getElementById('nGuardadas').textContent = todas.length;
+    document.getElementById('nPend').textContent = todas.filter(b => b.estado === 'pendiente').length;
+  };
+}
+
+// ---- Validación ----
+function validar() {
+  const oblig = [
+    ['nombre','Nombre del cliente'],['apellido1','Primer apellido'],['apellido2','Segundo apellido'],
+    ['cedula','Cédula del cliente'],['telefono','Teléfono'],['correo','Correo electrónico'],
+    ['ubicacion','Ubicación'],['trabajo_realizado','Trabajo realizado'],
+    ['trabajo_pendiente','Trabajo pendiente'],['recomendaciones','Recomendaciones'],['tecnico','Nombre del técnico']
+  ];
+  for (const [id, nombre] of oblig) {
+    if (!val(id)) return 'Falta un campo obligatorio: ' + nombre;
+  }
+  // Al menos una posición de motor con modelo Y serie
+  const posiciones = [['e_modelo','e_serie'],['c1_modelo','c1_serie'],['c2_modelo','c2_serie'],['b_modelo','b_serie']];
+  const hayMotor = posiciones.some(([m,s]) => val(m) && val(s));
+  if (!hayMotor) return 'Complete al menos un motor con modelo y serie';
+  // Firma
+  if (!firmado) return 'Falta la firma del cliente';
+  return null; // todo bien
+}
+
+// ---- Guardar ----
+function guardarLocal() {
+  const error = validar();
+  if (error) { mostrarToast(error, 'warn'); return; }
+
+  const b = {
+    id: 'BIT-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+    orden: '',
+    nombre: val('nombre'), apellido1: val('apellido1'), apellido2: val('apellido2'),
+    cliente: val('nombre') + ' ' + val('apellido1') + ' ' + val('apellido2'),
+    cedula: val('cedula'), telefono: val('telefono'), correo: val('correo'),
+    embarcacion: val('embarcacion'), ubicacion: val('ubicacion'),
+    e_modelo: val('e_modelo'), e_serie: val('e_serie'), e_horasuso: val('e_horasuso'), e_horasmant: val('e_horasmant'),
+    c1_modelo: val('c1_modelo'), c1_serie: val('c1_serie'), c1_horasuso: val('c1_horasuso'), c1_horasmant: val('c1_horasmant'),
+    c2_modelo: val('c2_modelo'), c2_serie: val('c2_serie'), c2_horasuso: val('c2_horasuso'), c2_horasmant: val('c2_horasmant'),
+    b_modelo: val('b_modelo'), b_serie: val('b_serie'), b_horasuso: val('b_horasuso'), b_horasmant: val('b_horasmant'),
+    trabajo_realizado: val('trabajo_realizado'), trabajo_pendiente: val('trabajo_pendiente'),
+    recomendaciones: val('recomendaciones'), tecnico: val('tecnico'),
+    firma_base64: canvas.toDataURL('image/png'),
+    fecha: new Date().toISOString().slice(0, 10),
+    estado: 'pendiente',
+    creado_en: new Date().toISOString()
+  };
+
+  const tx = db.transaction('bitacoras', 'readwrite');
+  tx.objectStore('bitacoras').put(b);
+  tx.oncomplete = () => {
+    limpiarForm(); refrescar();
+    mostrarToast('✓ Bitácora guardada en la tableta · Pendiente de sincronizar', 'ok');
+  };
+  tx.onerror = () => mostrarToast('No se pudo guardar. Intente de nuevo.', 'warn');
+}
+
+// ---- Sincronizar (envía a Apps Script por fetch) ----
+const URL_EXEC = 'https://script.google.com/macros/s/AKfycbz8yDPCkW94QprBJONcpvw6BwP2mjVUdSceq3e11k3brDrLgN0Uje77GN2Us1XN3-GA/exec';
+
+function sincronizar() {
+  if (!navigator.onLine) { mostrarToast('Sin conexión. Intente cuando tenga internet.', 'warn'); return; }
+  const tx = db.transaction('bitacoras', 'readonly');
+  tx.objectStore('bitacoras').getAll().onsuccess = e => {
+    const pendientes = e.target.result.filter(b => b.estado === 'pendiente');
+    if (!pendientes.length) { mostrarToast('No hay bitácoras pendientes por sincronizar.', 'info'); return; }
+    mostrarToast('Sincronizando ' + pendientes.length + ' bitácoras…', 'info');
+
+    // Enviar el lote como texto plano (evita el bloqueo CORS con Apps Script)
+    fetch(URL_EXEC, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(pendientes)
+    })
+    .then(r => r.json())
+    .then(res => {
+      if (res.ok) {
+        const tx2 = db.transaction('bitacoras', 'readwrite');
+        const store = tx2.objectStore('bitacoras');
+        pendientes.forEach(b => { b.estado = 'sincronizada'; store.put(b); });
+        tx2.oncomplete = () => { refrescar(); mostrarToast('✓ ' + pendientes.length + ' bitácoras sincronizadas correctamente', 'ok'); };
+      } else {
+        mostrarToast('Error al sincronizar: ' + (res.error || 'desconocido'), 'warn');
+      }
+    })
+    .catch(err => mostrarToast('Falló la sincronización: ' + err, 'warn'));
+  };
+}
+
+// Registrar el Service Worker (permite abrir la app sin internet)
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(err => console.log('SW error:', err));
+  });
+}
+</script>
+</body>
+</html>
